@@ -1,41 +1,33 @@
 from flask import Flask, request, redirect, render_template_string, jsonify
-import os, base64, time, urllib.parse
+import os, base64, time
 from datetime import datetime
 
 app = Flask(__name__)
 PRODUCTS = []
 EDIT_WINDOW = 15*60
-EXPIRE_DAYS = 30
-MY_MPESA_NUMBER = "0180359700"
-MY_WHATSAPP = "254180359700"
+# NO EXPIRE - NEVER DROP! Ads stay forever until seller deletes
 
-CATEGORY_PRICES = {
-    "Clothes / Shoes / Small Items": 50,
-    "Phone / Electronics / TV / Sofa": 100,
-    "Motorbike / Bicycle / Machine": 200,
-    "Car / TukTuk": 500,
-    "House / Land / Plot": 1000,
-}
+CATEGORIES = [
+    "Phones & Tablets",
+    "Electronics / TV / Audio",
+    "Fashion - Clothes / Shoes / Bags",
+    "Home & Furniture - Sofa / Bed / Table",
+    "Beauty & Health",
+    "Baby Products",
+    "Motorbike / Bicycle / Car / TukTuk / Spare Parts",
+    "House / Land / Plot / Rent",
+    "Food / Farm / Animals",
+    "Sports & Fitness",
+    "Toys & Games",
+    "Other - Everything Else",
+]
 
 ALL_COUNTIES = ["Baringo","Bomet","Bungoma","Busia","Elgeyo-Marakwet","Embu","Garissa","Homa Bay","Isiolo","Kajiado","Kakamega","Kericho","Kiambu","Kilifi","Kirinyaga","Kisii","Kisumu","Kitui","Kwale","Laikipia","Lamu","Machakos","Makueni","Mandera","Marsabit","Meru","Migori","Mombasa","Murang'a","Nairobi","Nakuru","Nandi","Narok","Nyamira","Nyandarua","Nyeri","Samburu","Siaya","Taita-Taveta","Tana River","Tharaka-Nithi","Trans Nzoia","Turkana","Uasin Gishu","Vihiga","Wajir","West Pokot"]
 ALL_TOWNS = ["Murang'a Town","Kenol","Maragua","Kangema","Kigumo","Kandara","Nairobi CBD","Westlands","Kasarani","Kibera","Kawangware","Ruiru","Thika","Juja","Kiambu Town","Limuru","Kikuyu","Nyeri Town","Karatina","Othaya","Mukurweini","Nakuru Town","Naivasha","Gilgil","Molo","Kericho Town","Kisumu City","Kisii Town","Eldoret","Kitale","Bungoma Town","Busia Town","Kakamega Town","Mumias","Vihiga Town","Machakos Town","Mavoko","Kitui Town","Makueni Town","Wote","Mombasa City","Kilifi Town","Malindi","Diani","Kwale Town","Lamu Town","Garissa Town","Wajir Town","Mandera Town","Marsabit Town","Isiolo Town","Meru Town","Embu Town","Chuka","Kerugoya","Kutus","Nanyuki","Ol Kalou","Narok Town","Bomet Town","Migori Town","Homa Bay Town","Siaya Town","Bondo","Nyamira Town","Maralal","Lodwar","Kapenguria","Kajiado Town","Ngong","Kiserian","Loitokitok","Voi","Hola","Kabarnet","Iten","Nyahururu"]
 
 def now_ts(): return int(time.time())
-def get_price(p): return CATEGORY_PRICES.get(p.get('category','Phone / Electronics / TV / Sofa'), 100)
-def time_left(p):
-    exp = p['created'] + EXPIRE_DAYS*24*3600
-    left = exp - now_ts()
-    if left <= 0: return "Expired"
-    d = left//86400; h = (left%86400)//3600
-    if d>0: return f"{d} days left"
-    return f"{h}h left"
 def can_edit(p): return (now_ts() - p['created']) <= EDIT_WINDOW
-def can_delete(p):
-    return datetime.fromtimestamp(p['created']).date() == datetime.now().date() or can_edit(p)
-def is_expired(p): return (now_ts() - p['created']) > EXPIRE_DAYS*24*3600
-def clean_expired():
-    global PRODUCTS
-    PRODUCTS = [p for p in PRODUCTS if not is_expired(p)]
+# DELETE - ALWAYS ALLOWED, ANYTIME!
 
 STYLE = """
 <style>
@@ -59,26 +51,26 @@ body{margin:0;background:#f2f2f2}
 .card{background:white;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
 .card h3{margin:0;font-size:20px}
 .price{color:#ff7a00;font-weight:bold;font-size:22px;margin:6px 0}
+.old-price{color:#999;text-decoration:line-through;font-size:14px;margin-left:8px}
 .meta{color:#666;font-size:14px}
+.desc{font-size:14px;color:#333;line-height:1.5;margin:8px 0;background:#fafafa;padding:10px;border-radius:10px}
 .cat-tag{display:inline-block;background:#e3f2fd;color:#1565c0;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}
-.time-tag{display:inline-block;background:#fff3e0;color:#e65100;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold;margin-top:6px}
-.time-tag.soon{background:#ffdddd;color:#cc0000}
-.prod-img{width:100%;border-radius:12px;margin:10px 0;max-height:300px;object-fit:cover}
+.cond-tag{display:inline-block;background:#e8f5e9;color:#0a7a42;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold;margin-left:5px}
+.deliv-tag{display:inline-block;background:#fff3e0;color:#e65100;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold;margin-top:6px}
+.time-tag{display:inline-block;background:#e8f5e9;color:#0a7a42;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold;margin-top:6px}
+.prod-img{width:100%;border-radius:12px;margin:10px 0;max-height:320px;object-fit:cover}
 .wa{display:block;background:#25D366;color:white;text-align:center;padding:13px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:10px}
-.wa-big{display:block;background:#25D366;color:white;text-align:center;padding:18px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:18px;margin-top:12px}
+.call-btn{display:block;background:#111;color:white;text-align:center;padding:13px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:8px}
 .del{display:block;background:#ffdddd;color:#cc0000;text-align:center;padding:10px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:8px;font-size:14px}
 .edit{display:block;background:#fff3e0;color:#e65100;text-align:center;padding:10px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:8px;font-size:14px}
-.renew{display:block;background:#0a7a42;color:white;text-align:center;padding:13px;border-radius:12px;text-decoration:none;font-weight:bold;margin-top:8px}
-.pay-btn{display:block;background:#0a7a42;color:white;text-align:center;padding:16px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:18px;margin-top:12px}
-input,select{width:100%;padding:13px;margin:7px 0;border:1px solid #ddd;border-radius:12px;font-size:15px}
+input,select,textarea{width:100%;padding:13px;margin:7px 0;border:1px solid #ddd;border-radius:12px;font-size:15px}
 label{font-weight:bold;font-size:14px}
 .post-btn{background:#ff7a00;color:white;border:none;width:100%;padding:15px;border-radius:12px;font-weight:bold;font-size:16px}
 .photo-box{border:2px dashed #ff7a00;border-radius:12px;padding:15px;text-align:center;background:#fff8f0;margin:7px 0}
 .notice{background:#fff3cd;border:1px solid #ffcc00;border-radius:10px;padding:10px;font-size:13px;margin:8px 0}
-.pay-box{background:#e8f5e9;border:2px solid #0a7a42;border-radius:16px;padding:18px;text-align:center}
-.price-table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
-.price-table td{padding:8px;border-bottom:1px solid #eee}
-.price-table td:last-child{font-weight:bold;text-align:right;color:#e65100}
+.free-badge{background:#e8f5e9;color:#0a7a42;padding:8px 12px;border-radius:20px;font-weight:bold;font-size:13px;display:inline-block;margin:8px 0}
+.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.cat-grid a{background:white;border:1px solid #eee;border-radius:12px;padding:12px;text-align:center;text-decoration:none;color:#333;font-size:13px;font-weight:bold}
 </style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="/manifest.json">
@@ -101,7 +93,7 @@ HOME = STYLE + """
 <button class="install" onclick="installApp()">📥 DOWNLOAD / INSTALL APP</button>
 <form method="get" action="/" style="margin-top:12px">
 <div class="search-row">
-<input type="text" name="q" placeholder="🔍 Search... sofa, phone" value="{{q}}">
+<input type="text" name="q" placeholder="🔍 Search... sofa, phone, shoes" value="{{q}}">
 <select name="county"><option value="">All 47 Counties</option>{% for c in counties %}<option value="{{c}}" {% if county==c %}selected{% endif %}>{{c}}</option>{% endfor %}</select>
 </div>
 <div class="search-row">
@@ -113,43 +105,49 @@ HOME = STYLE + """
 <div class="wrap">
 <div class="welcome">
 <h2>👋 Welcome to MTAANI!</h2>
-<p>🎉 FREE FOR FIRST MONTH! Founded by <b>Alphonso</b> from Murang'a - Buy & Sell Anything in ALL Kenya. All 47 Counties, Every Town!</p>
-<table class="price-table">
-<tr><td>👕 Clothes / Shoes / Small Items</td><td>KSh 50 / month</td></tr>
-<tr><td>📱 Phone / Electronics / Sofa</td><td>KSh 100 / month</td></tr>
-<tr><td>🏍️ Motorbike / Bicycle</td><td>KSh 200 / month</td></tr>
-<tr><td>🚗 Car / TukTuk</td><td>KSh 500 / month</td></tr>
-<tr><td>🏠 House / Land / Plot</td><td>KSh 1,000 / month</td></tr>
-</table>
-<p style="font-size:12px;color:#666">First month is FREE for all! From Month 2 you pay based on what you post. To renew, DM Alphonce on WhatsApp.</p>
+<p>🎉 <b>100% FREE!</b> Founded by <b>Alphonso</b> from Murang'a - Buy & Sell Anything in ALL Kenya. All 47 Counties, Every Town!</p>
+<span class="free-badge">✅ FREE TO POST - YOUR AD STAYS FOREVER</span>
+<p style="font-size:13px;color:#666;margin-top:10px">Post anything for FREE. Your ad NEVER expires. It stays until YOU delete it.</p>
 </div>
 <div class="sell-box">
-<div><h3>Do you have something to sell?</h3><p>Post it here, all Kenya will see you</p></div>
+<div><h3>Do you have something to sell?</h3><p>Post it here for FREE, all Kenya will see you</p></div>
 <a class="sell-btn" href="/post">+ SELL<br>NOW</a>
+</div>
+<h3 style="margin:15px 0 5px">🛍️ Shop by Category - Like Jumia</h3>
+<div class="cat-grid">
+<a href="/?q=Phone">📱 Phones & Tablets</a>
+<a href="/?q=Fashion">👗 Fashion</a>
+<a href="/?q=Furniture">🛋️ Home & Furniture</a>
+<a href="/?q=Electronics">📺 Electronics</a>
+<a href="/?q=Motorbike">🏍️ Motorbike / Car</a>
+<a href="/?q=House">🏠 House / Land</a>
+<a href="/?q=Beauty">💄 Beauty & Health</a>
+<a href="/?q=Food">🍲 Food / Farm</a>
 </div>
 <h2>🔥 Products ({{products|length}}) - All Kenya</h2>
 {% if products %}
 {% for p in products %}
 <div class="card">
 <h3>{{p.name}}</h3>
-<span class="cat-tag">{{p.category}}</span>
+<span class="cat-tag">{{p.category}}</span> <span class="cond-tag">{{p.condition}}</span>
 {% if p.photo %}<img class="prod-img" src="{{p.photo}}">{% endif %}
-<div class="price">KSh {{p.price}}</div>
-<div class="meta">📍 {{p.location}} • {{p.county}} • {{p.seller}}</div>
-<br><span class="time-tag {% if p.days_left_num <= 2 %}soon{% endif %}">{% if p.is_paid %}💰 PAID • {% else %}🎉 FREE 1st Month • {% endif %}⏰ {{p.time_left}}</span>
-<br><span style="font-size:12px;color:#666">Renew Month 2: KSh {{p.renew_price}} - DM Alphonce on WhatsApp</span>
+<div class="price">KSh {{p.price}}{% if p.old_price %} <span class="old-price">KSh {{p.old_price}}</span>{% endif %}</div>
+{% if p.description %}<div class="desc">{{p.description}}</div>{% endif %}
+<div class="meta">📍 {{p.location}} • {{p.county}} • {{p.seller}} • 📦 Stock: {{p.stock}}</div>
+<br><span class="deliv-tag">🚚 Delivery: {{p.delivery}}</span>
+<br><span class="time-tag">✅ FREE • ♾️ Never Expires - Stays Until You Delete</span>
 {% if p.can_edit %}<div class="notice">✏️ You can EDIT for {{p.edit_left}} more minutes only!</div>{% endif %}
-<a class="wa" href="https://wa.me/254{{p.phone}}?text=Hi, I saw {{p.name}} on MTAANI, is it still available?" target="_blank">💬 Chat on WhatsApp</a>
+<a class="wa" href="https://wa.me/254{{p.phone}}?text=Hi {{p.seller}}, I saw {{p.name}} (KSh {{p.price}}) on MTAANI, is it still available?" target="_blank">💬 Chat Seller on WhatsApp</a>
+<a class="call-btn" href="tel:+254{{p.phone}}">📞 Call Seller</a>
 {% if p.can_edit %}<a class="edit" href="/edit/{{p.id}}">✏️ Edit Ad (15 Min Only)</a>{% endif %}
-{% if p.can_delete %}<a class="del" href="/delete/{{p.id}}" onclick="return confirm('Delete this ad?')">🗑️ Delete Ad</a>{% endif %}
-{% if p.days_left_num <= 2 %}<a class="renew" href="/pay/{{p.id}}">🔄 RENEW - DM Alphonce on WhatsApp - KSh {{p.renew_price}}</a>{% endif %}
+<a class="del" href="/delete/{{p.id}}" onclick="return confirm('Delete this ad? This cannot be undone!')">🗑️ Delete Ad - Anytime</a>
 </div>
 {% endfor %}
 {% else %}
 <div class="card" style="text-align:center">
 <h2>🛒 Marketplace is still empty!</h2>
-<p>You are the first in this town! Click + SELL NOW</p>
-<a class="sell-btn" href="/post" style="display:inline-block">+ SELL NOW</a>
+<p>You are the first in this town! Click + SELL NOW - It's FREE!</p>
+<a class="sell-btn" href="/post" style="display:inline-block">+ SELL NOW - FREE</a>
 </div>
 {% endif %}
 </div>
@@ -160,15 +158,32 @@ FORM = STYLE + """
 <div class="wrap"><div class="card">
 {% if edit_note %}<div class="notice">{{edit_note}}</div>{% endif %}
 <form method="post" action="{{action}}" enctype="multipart/form-data">
-<label>Product Name:</label><input type="text" name="name" value="{{p.name if p else ''}}" placeholder="Example: Sofa" required>
-<label>Price (KSh):</label><input type="number" name="price" value="{{p.price if p else ''}}" placeholder="4500" required>
-<label>What are you posting? (Month 2 price depends on this):</label>
+<label>Product Name:</label><input type="text" name="name" value="{{p.name if p else ''}}" placeholder="Example: iPhone 13, Sofa, 2-Bedroom House" required>
+<label>Price (KSh) - Your Price:</label><input type="number" name="price" value="{{p.price if p else ''}}" placeholder="4500" required>
+<label>Old Price (Optional - For Discount like Jumia):</label><input type="number" name="old_price" value="{{p.old_price if p else ''}}" placeholder="Example: 6000 - Leave empty if no discount">
+<label>Description - Tell buyers everything:</label><textarea name="description" rows="4" placeholder="Example: Very clean, used for 6 months, comes with charger, no scratches, reason for selling: upgrading...">{{p.description if p else ''}}</textarea>
+<label>Condition:</label>
+<select name="condition" required>
+<option value="Brand New" {% if p and p.condition=='Brand New' %}selected{% endif %}>✨ Brand New</option>
+<option value="Used - Like New" {% if p and p.condition=='Used - Like New' %}selected{% endif %}>👍 Used - Like New</option>
+<option value="Used - Good" {% if p and p.condition=='Used - Good' %}selected{% endif %}>✅ Used - Good Condition</option>
+<option value="Used - Fair" {% if p and p.condition=='Used - Fair' %}selected{% endif %}>⚠️ Used - Fair Condition</option>
+</select>
+<label>Stock / Quantity Available:</label><input type="number" name="stock" value="{{p.stock if p else '1'}}" placeholder="1" required>
+<label>Delivery:</label>
+<select name="delivery" required>
+<option value="Pick Up Only" {% if p and p.delivery=='Pick Up Only' %}selected{% endif %}>📍 Pick Up Only - Buyer Comes</option>
+<option value="Delivery in Town" {% if p and p.delivery=='Delivery in Town' %}selected{% endif %}>🚚 Delivery in Town</option>
+<option value="Delivery All Kenya" {% if p and p.delivery=='Delivery All Kenya' %}selected{% endif %}>🚚 Delivery All Kenya</option>
+<option value="Meet Up" {% if p and p.delivery=='Meet Up' %}selected{% endif %}>🤝 Meet Up / Meet in Town</option>
+</select>
+<label>Category - Like Jumia:</label>
 <select name="category" required>
-{% for cat, pr in categories.items() %}
-<option value="{{cat}}" {% if p and p.category==cat %}selected{% endif %}>{{cat}} - KSh {{pr}} / month from Month 2</option>
+{% for cat in categories %}
+<option value="{{cat}}" {% if p and p.category==cat %}selected{% endif %}>{{cat}}</option>
 {% endfor %}
 </select>
-<p style="font-size:12px;color:#0a7a42;font-weight:bold">🎉 Month 1 is FREE! Month 2 you pay the price of the category you choose. To renew, DM Alphonce on WhatsApp.</p>
+<p style="font-size:12px;color:#0a7a42;font-weight:bold">🎉 100% FREE! Your ad never expires. Delete anytime you want.</p>
 <label>County:</label>
 <select name="county" required>
 <option value="">Select Your County - All 47 Counties</option>
@@ -181,8 +196,8 @@ FORM = STYLE + """
 </select>
 <p style="font-size:12px;color:#666">Can't find your town? Type it in the box below.</p>
 <input type="text" name="location_other" placeholder="Or type your town here if not in list - e.g. Kambiti">
-<label>Your Name:</label><input type="text" name="seller" value="{{p.seller if p else ''}}" placeholder="Example: Kamau" required>
-<label>WhatsApp Number:</label><input type="text" name="phone" value="{{p.phone_full if p else ''}}" placeholder="0712345678" required>
+<label>Your Name (Seller):</label><input type="text" name="seller" value="{{p.seller if p else ''}}" placeholder="Example: Kamau" required>
+<label>Your WhatsApp Number (Buyers will chat you):</label><input type="text" name="phone" value="{{p.phone_full if p else ''}}" placeholder="0712345678" required>
 <label>Product Photo:</label>
 <div class="photo-box">
 <p style="margin:0">📸 Take Photo or Choose from Gallery</p>
@@ -194,43 +209,17 @@ FORM = STYLE + """
 </div></div>
 """
 
-PAY = STYLE + """
-<div class="top"><h1>💰 Renew - Month 2</h1><p>Month 1 was FREE. Now DM Alphonce to renew.</p></div>
-<div class="wrap"><div class="card">
-<h2>{{p.name}} - KSh {{p.price}}</h2>
-<p>📍 {{p.location}} • {{p.county}} • {{p.seller}} • {{p.category}}</p>
-<div class="pay-box">
-<h2 style="margin:0">Renew for KSh {{renew_price}} only!</h2>
-<p>Price depends on what you posted: <b>{{p.category}}</b><br>Your ad will continue for 30 more days</p>
-<h3 style="color:#0a7a42">📱 HOW TO RENEW</h3>
-<p style="font-size:15px;text-align:left;line-height:1.6">
-<b>Step 1:</b> Tap the green WhatsApp button below<br>
-<b>Step 2:</b> DM Alphonce - your message is already written<br>
-<b>Step 3:</b> Alphonce will confirm and give you payment details<br>
-<b>Step 4:</b> Send money to <b>0180359700 - Alphonce</b><br>
-<b>Step 5:</b> Alphonce will renew your ad
-</p>
-</div>
-<a class="wa-big" href="https://wa.me/{{wa}}?text={{wa_text}}" target="_blank">💬 DM ALPHONCE ON WHATSAPP TO RENEW</a>
-<p style="text-align:center;font-size:13px;color:#666;margin-top:12px">Tap above - WhatsApp will open with your renewal message ready.<br><br>M-PESA: <b>0180359700</b> - Name: <b>Alphonce</b></p>
-<br><center><a href="/">← Back Home</a></center>
-</div></div>
-"""
-
 def enrich(p):
-    left = p['created'] + EXPIRE_DAYS*24*3600 - now_ts()
-    days = max(0, left//86400)
     edit_left = max(0, (EDIT_WINDOW - (now_ts()-p['created']))//60)
-    return {**p, 'time_left': time_left(p), 'days_left_num': days, 'can_edit': can_edit(p), 'can_delete': can_delete(p), 'edit_left': edit_left, 'phone_full': '0'+p['phone'], 'is_paid': p.get('paid', False), 'renew_price': get_price(p), 'category': p.get('category','Phone / Electronics / TV / Sofa'), 'county': p.get('county',''), 'location': p.get('location','')}
+    return {**p, 'can_edit': can_edit(p), 'edit_left': edit_left, 'phone_full': '0'+p['phone'], 'category': p.get('category','Phones & Tablets'), 'county': p.get('county',''), 'location': p.get('location',''), 'description': p.get('description',''), 'condition': p.get('condition','Brand New'), 'delivery': p.get('delivery','Pick Up Only'), 'stock': p.get('stock','1'), 'old_price': p.get('old_price',''), 'price': p.get('price','')}
 
 @app.route('/')
 def home():
-    clean_expired()
     q = request.args.get('q','').lower()
     county = request.args.get('county','')
     town = request.args.get('town','')
     items = PRODUCTS
-    if q: items = [p for p in items if q in p['name'].lower() or q in p['location'].lower() or q in p.get('category','').lower() or q in p.get('county','').lower()]
+    if q: items = [p for p in items if q in p['name'].lower() or q in p['location'].lower() or q in p.get('category','').lower() or q in p.get('county','').lower() or q in p.get('description','').lower()]
     if county: items = [p for p in items if p.get('county','') == county]
     if town: items = [p for p in items if p.get('location','') == town]
     enriched = [enrich(p) for p in reversed(items)]
@@ -254,9 +243,9 @@ def post():
             except: photo_data = ""
         location = request.form.get('location_other','').strip() or request.form.get('location','')
         new_id = (PRODUCTS[-1]['id'] + 1) if PRODUCTS else 1
-        PRODUCTS.append({'id':new_id,'name':request.form['name'],'price':request.form['price'],'location':location,'county':request.form.get('county',''),'seller':request.form['seller'],'phone':phone,'photo':photo_data,'created':now_ts(),'paid':False,'category':request.form.get('category','Phone / Electronics / TV / Sofa')})
+        PRODUCTS.append({'id':new_id,'name':request.form['name'],'price':request.form['price'],'old_price':request.form.get('old_price',''),'description':request.form.get('description',''),'condition':request.form.get('condition','Brand New'),'stock':request.form.get('stock','1'),'delivery':request.form.get('delivery','Pick Up Only'),'location':location,'county':request.form.get('county',''),'seller':request.form['seller'],'phone':phone,'photo':photo_data,'created':now_ts(),'category':request.form.get('category','Phones & Tablets')})
         return redirect('/')
-    return render_template_string(FORM, title="📝 Sell on MTAANI", subtitle="Post your product - Month 1 FREE! From Month 2 price depends on what you post.", action="/post", btn="✅ POST AD - FREE FOR 1ST MONTH", p=None, edit_note="", categories=CATEGORY_PRICES, counties=ALL_COUNTIES, towns=ALL_TOWNS)
+    return render_template_string(FORM, title="📝 Sell on MTAANI - FREE", subtitle="Post your product - 100% FREE! Like Jumia, but for all Kenya.", action="/post", btn="✅ POST AD - FREE", p=None, edit_note="", categories=CATEGORIES, counties=ALL_COUNTIES, towns=ALL_TOWNS)
 
 @app.route('/edit/<int:pid>', methods=['GET','POST'])
 def edit(pid):
@@ -268,7 +257,7 @@ def edit(pid):
         phone = request.form['phone'].strip().replace(' ','').replace('+','')
         if phone.startswith('0'): phone = phone[1:]
         if phone.startswith('254'): phone = phone[3:]
-        p['name']=request.form['name']; p['price']=request.form['price']; p['location']=request.form.get('location_other','').strip() or request.form.get('location',''); p['county']=request.form.get('county', p.get('county')); p['seller']=request.form['seller']; p['phone']=phone; p['category']=request.form.get('category', p.get('category'))
+        p['name']=request.form['name']; p['price']=request.form['price']; p['old_price']=request.form.get('old_price',''); p['description']=request.form.get('description',''); p['condition']=request.form.get('condition','Brand New'); p['stock']=request.form.get('stock','1'); p['delivery']=request.form.get('delivery','Pick Up Only'); p['location']=request.form.get('location_other','').strip() or request.form.get('location',''); p['county']=request.form.get('county', p.get('county')); p['seller']=request.form['seller']; p['phone']=phone; p['category']=request.form.get('category', p.get('category'))
         f = request.files.get('photo')
         if f and f.filename != "":
             try:
@@ -281,26 +270,13 @@ def edit(pid):
         return redirect('/')
     ep = enrich(p)
     mins = max(0,(EDIT_WINDOW-(now_ts()-p['created']))//60)
-    return render_template_string(FORM, title="✏️ Edit Your Ad", subtitle=f"You have {mins} minutes left to edit!", action=f"/edit/{pid}", btn="💾 SAVE CHANGES", p=ep, edit_note=f"⏰ Edit closes after {mins} minutes. Hurry!", categories=CATEGORY_PRICES, counties=ALL_COUNTIES, towns=ALL_TOWNS)
+    return render_template_string(FORM, title="✏️ Edit Your Ad", subtitle=f"You have {mins} minutes left to edit!", action=f"/edit/{pid}", btn="💾 SAVE CHANGES", p=ep, edit_note=f"⏰ Edit closes after {mins} minutes. Hurry!", categories=CATEGORIES, counties=ALL_COUNTIES, towns=ALL_TOWNS)
 
 @app.route('/delete/<int:pid>')
 def delete(pid):
     global PRODUCTS
     PRODUCTS = [p for p in PRODUCTS if p['id'] != pid]
     return redirect('/')
-
-@app.route('/pay/<int:pid>')
-def pay(pid):
-    p = next((x for x in PRODUCTS if x['id']==pid), None)
-    if not p: return redirect('/')
-    ep = enrich(p)
-    msg = f"Hi Alphonce, I want to RENEW my ad on MTAANI. Product: {p['name']} - KSh {p['price']} - Location: {p.get('location','')} - County: {p.get('county','')} - Category: {p.get('category','')} - Renew Price: KSh {get_price(p)}. Please confirm payment details. My name is {p.get('seller','')}."
-    wa_text = urllib.parse.quote(msg)
-    return render_template_string(PAY, p=ep, renew_price=get_price(p), mpesa=MY_MPESA_NUMBER, wa=MY_WHATSAPP, wa_text=wa_text)
-
-@app.route('/renew/<int:pid>')
-def renew(pid):
-    return redirect(f'/pay/{pid}')
 
 @app.route('/manifest.json')
 def manifest():
