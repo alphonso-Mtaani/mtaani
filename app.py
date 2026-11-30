@@ -1,11 +1,9 @@
 from flask import Flask, request, redirect, render_template_string, jsonify
 import os, base64, time
-from datetime import datetime
 
 app = Flask(__name__)
 PRODUCTS = []
 EDIT_WINDOW = 15*60
-# NO EXPIRE - NEVER DROP! Ads stay forever until seller deletes
 
 CATEGORIES = [
     "Phones & Tablets",
@@ -25,8 +23,11 @@ CATEGORIES = [
 ALL_COUNTIES = ["Baringo","Bomet","Bungoma","Busia","Elgeyo-Marakwet","Embu","Garissa","Homa Bay","Isiolo","Kajiado","Kakamega","Kericho","Kiambu","Kilifi","Kirinyaga","Kisii","Kisumu","Kitui","Kwale","Laikipia","Lamu","Machakos","Makueni","Mandera","Marsabit","Meru","Migori","Mombasa","Murang'a","Nairobi","Nakuru","Nandi","Narok","Nyamira","Nyandarua","Nyeri","Samburu","Siaya","Taita-Taveta","Tana River","Tharaka-Nithi","Trans Nzoia","Turkana","Uasin Gishu","Vihiga","Wajir","West Pokot"]
 ALL_TOWNS = ["Murang'a Town","Kenol","Maragua","Kangema","Kigumo","Kandara","Nairobi CBD","Westlands","Kasarani","Kibera","Kawangware","Ruiru","Thika","Juja","Kiambu Town","Limuru","Kikuyu","Nyeri Town","Karatina","Othaya","Mukurweini","Nakuru Town","Naivasha","Gilgil","Molo","Kericho Town","Kisumu City","Kisii Town","Eldoret","Kitale","Bungoma Town","Busia Town","Kakamega Town","Mumias","Vihiga Town","Machakos Town","Mavoko","Kitui Town","Makueni Town","Wote","Mombasa City","Kilifi Town","Malindi","Diani","Kwale Town","Lamu Town","Garissa Town","Wajir Town","Mandera Town","Marsabit Town","Isiolo Town","Meru Town","Embu Town","Chuka","Kerugoya","Kutus","Nanyuki","Ol Kalou","Narok Town","Bomet Town","Migori Town","Homa Bay Town","Siaya Town","Bondo","Nyamira Town","Maralal","Lodwar","Kapenguria","Kajiado Town","Ngong","Kiserian","Loitokitok","Voi","Hola","Kabarnet","Iten","Nyahururu"]
 
-def now_ts(): return int(time.time())
-def can_edit(p): return (now_ts() - p['created']) <= EDIT_WINDOW
+def now_ts():
+    return int(time.time())
+
+def can_edit(p):
+    return (now_ts() - p['created']) <= EDIT_WINDOW
 
 STYLE = """
 <style>
@@ -92,7 +93,7 @@ HOME = STYLE + """
 <button class="install" onclick="installApp()">📥 DOWNLOAD / INSTALL APP</button>
 <form method="get" action="/" style="margin-top:12px">
 <div class="search-row">
-<input type="text" name="q" placeholder="🔍 Search... sofa, phone, shoes" value="{{q}}">
+<input type="text" name="q" placeholder="Search... sofa, phone, shoes" value="{{q}}">
 <select name="county"><option value="">All 47 Counties</option>{% for c in counties %}<option value="{{c}}" {% if county==c %}selected{% endif %}>{{c}}</option>{% endfor %}</select>
 </div>
 <div class="search-row">
@@ -104,7 +105,7 @@ HOME = STYLE + """
 <div class="wrap">
 <div class="welcome">
 <h2>👋 Welcome to MTAANI!</h2>
-<p>🎉 <b>100% FREE!</b> Founded by <b>Alphonso</b> from Murang'a - Buy & Sell Anything in ALL Kenya. All 47 Counties, Every Town!</p>
+<p><b>100% FREE!</b> Founded by <b>Alphonso</b> from Murang'a - Buy & Sell Anything in ALL Kenya. All 47 Counties, Every Town!</p>
 <span class="free-badge">✅ FREE TO POST - YOUR AD STAYS FOREVER</span>
 <p style="font-size:13px;color:#666;margin-top:10px">Post anything for FREE. Your ad NEVER expires. It stays until YOU delete it.</p>
 </div>
@@ -112,7 +113,7 @@ HOME = STYLE + """
 <div><h3>Do you have something to sell?</h3><p>Post it here for FREE, all Kenya will see you</p></div>
 <a class="sell-btn" href="/post">+ SELL<br>NOW</a>
 </div>
-<h3 style="margin:15px 0 5px">🛍️ Shop by Category - Like Jumia</h3>
+<h3 style="margin:15px 0 5px">Shop by Category - Like Jumia</h3>
 <div class="cat-grid">
 <a href="/?q=Phone">📱 Phones & Tablets</a>
 <a href="/?q=Fashion">👗 Fashion</a>
@@ -132,20 +133,20 @@ HOME = STYLE + """
 {% if p.photo %}<img class="prod-img" src="{{p.photo}}">{% endif %}
 <div class="price">KSh {{p.price}}{% if p.old_price %} <span class="old-price">KSh {{p.old_price}}</span>{% endif %}</div>
 {% if p.description %}<div class="desc">{{p.description}}</div>{% endif %}
-<div class="meta">📍 {{p.location}} • {{p.county}} • {{p.seller}} • 📦 Stock: {{p.stock}}</div>
-<br><span class="deliv-tag">🚚 Delivery: {{p.delivery}}</span>
-<br><span class="time-tag">✅ FREE • ♾️ Never Expires - Stays Until You Delete</span>
-{% if p.can_edit %}<div class="notice">✏️ You can EDIT for {{p.edit_left}} more minutes only!</div>{% endif %}
+<div class="meta">📍 {{p.location}} • {{p.county}} • {{p.seller}} • Stock: {{p.stock}}</div>
+<br><span class="deliv-tag">Delivery: {{p.delivery}}</span>
+<br><span class="time-tag">✅ FREE • Never Expires - Stays Until You Delete</span>
+{% if p.can_edit %}<div class="notice">You can EDIT for {{p.edit_left}} more minutes only!</div>{% endif %}
 <a class="wa" href="https://wa.me/254{{p.phone}}?text=Hi {{p.seller}}, I saw {{p.name}} (KSh {{p.price}}) on MTAANI, is it still available?" target="_blank">💬 Chat Seller on WhatsApp</a>
 <a class="call-btn" href="tel:+254{{p.phone}}">📞 Call Seller</a>
-{% if p.can_edit %}<a class="edit" href="/edit/{{p.id}}">✏️ Edit Ad (15 Min Only)</a>{% endif %}
-<a class="del" href="/delete/{{p.id}}" onclick="return confirm('Delete this ad? This cannot be undone!')">🗑️ Delete Ad - Anytime</a>
+{% if p.can_edit %}<a class="edit" href="/edit/{{p.id}}">Edit Ad (15 Min Only)</a>{% endif %}
+<a class="del" href="/delete/{{p.id}}" onclick="return confirm('Delete this ad?')">🗑️ Delete Ad - Anytime</a>
 </div>
 {% endfor %}
 {% else %}
 <div class="card" style="text-align:center">
-<h2>🛒 Marketplace is still empty!</h2>
-<p>You are the first in this town! Click + SELL NOW - It's FREE!</p>
+<h2>Marketplace is still empty!</h2>
+<p>You are the first in this town! Click + SELL NOW - It is FREE!</p>
 <a class="sell-btn" href="/post" style="display:inline-block">+ SELL NOW - FREE</a>
 </div>
 {% endif %}
@@ -157,24 +158,24 @@ FORM = STYLE + """
 <div class="wrap"><div class="card">
 {% if edit_note %}<div class="notice">{{edit_note}}</div>{% endif %}
 <form method="post" action="{{action}}" enctype="multipart/form-data">
-<label>Product Name:</label><input type="text" name="name" value="{{p.name if p else ''}}" placeholder="Example: iPhone 13, Sofa, 2-Bedroom House" required>
+<label>Product Name:</label><input type="text" name="name" value="{{p.name if p else ''}}" placeholder="Example: iPhone 13, Sofa" required>
 <label>Price (KSh) - Your Price:</label><input type="number" name="price" value="{{p.price if p else ''}}" placeholder="4500" required>
-<label>Old Price (Optional - For Discount like Jumia):</label><input type="number" name="old_price" value="{{p.old_price if p else ''}}" placeholder="Example: 6000 - Leave empty if no discount">
-<label>Description - Tell buyers everything:</label><textarea name="description" rows="4" placeholder="Example: Very clean, used for 6 months, comes with charger, no scratches, reason for selling: upgrading...">{{p.description if p else ''}}</textarea>
+<label>Old Price (Optional - For Discount like Jumia):</label><input type="number" name="old_price" value="{{p.old_price if p else ''}}" placeholder="Example: 6000">
+<label>Description - Tell buyers everything:</label><textarea name="description" rows="4" placeholder="Example: Very clean, used for 6 months, comes with charger...">{{p.description if p else ''}}</textarea>
 <label>Condition:</label>
 <select name="condition" required>
-<option value="Brand New" {% if p and p.condition=='Brand New' %}selected{% endif %}>✨ Brand New</option>
-<option value="Used - Like New" {% if p and p.condition=='Used - Like New' %}selected{% endif %}>👍 Used - Like New</option>
-<option value="Used - Good" {% if p and p.condition=='Used - Good' %}selected{% endif %}>✅ Used - Good Condition</option>
-<option value="Used - Fair" {% if p and p.condition=='Used - Fair' %}selected{% endif %}>⚠️ Used - Fair Condition</option>
+<option value="Brand New" {% if p and p.condition=='Brand New' %}selected{% endif %}>Brand New</option>
+<option value="Used - Like New" {% if p and p.condition=='Used - Like New' %}selected{% endif %}>Used - Like New</option>
+<option value="Used - Good" {% if p and p.condition=='Used - Good' %}selected{% endif %}>Used - Good Condition</option>
+<option value="Used - Fair" {% if p and p.condition=='Used - Fair' %}selected{% endif %}>Used - Fair Condition</option>
 </select>
-<label>Stock / Quantity Available:</label><input type="number" name="stock" value="{{p.stock if p else '1'}}" placeholder="1" required>
+<label>Stock / Quantity Available:</label><input type="number" name="stock" value="{{p.stock if p else 1}}" placeholder="1" required>
 <label>Delivery:</label>
 <select name="delivery" required>
-<option value="Pick Up Only" {% if p and p.delivery=='Pick Up Only' %}selected{% endif %}>📍 Pick Up Only - Buyer Comes</option>
-<option value="Delivery in Town" {% if p and p.delivery=='Delivery in Town' %}selected{% endif %}>🚚 Delivery in Town</option>
-<option value="Delivery All Kenya" {% if p and p.delivery=='Delivery All Kenya' %}selected{% endif %}>🚚 Delivery All Kenya</option>
-<option value="Meet Up" {% if p and p.delivery=='Meet Up' %}selected{% endif %}>🤝 Meet Up / Meet in Town</option>
+<option value="Pick Up Only" {% if p and p.delivery=='Pick Up Only' %}selected{% endif %}>Pick Up Only</option>
+<option value="Delivery in Town" {% if p and p.delivery=='Delivery in Town' %}selected{% endif %}>Delivery in Town</option>
+<option value="Delivery All Kenya" {% if p and p.delivery=='Delivery All Kenya' %}selected{% endif %}>Delivery All Kenya</option>
+<option value="Meet Up" {% if p and p.delivery=='Meet Up' %}selected{% endif %}>Meet Up</option>
 </select>
 <label>Category - Like Jumia:</label>
 <select name="category" required>
@@ -182,7 +183,7 @@ FORM = STYLE + """
 <option value="{{cat}}" {% if p and p.category==cat %}selected{% endif %}>{{cat}}</option>
 {% endfor %}
 </select>
-<p style="font-size:12px;color:#0a7a42;font-weight:bold">🎉 100% FREE! Your ad never expires. Delete anytime you want.</p>
+<p style="font-size:12px;color:#0a7a42;font-weight:bold">100% FREE! Your ad never expires. Delete anytime you want.</p>
 <label>County:</label>
 <select name="county" required>
 <option value="">Select Your County - All 47 Counties</option>
@@ -193,23 +194,26 @@ FORM = STYLE + """
 <option value="">Select Your Town - Every Town in Kenya</option>
 {% for t in towns %}<option value="{{t}}" {% if p and p.location==t %}selected{% endif %}>{{t}}</option>{% endfor %}
 </select>
-<p style="font-size:12px;color:#666">Can't find your town? Type it in the box below.</p>
-<input type="text" name="location_other" placeholder="Or type your town here if not in list - e.g. Kambiti">
+<p style="font-size:12px;color:#666">Cannot find your town? Type it below.</p>
+<input type="text" name="location_other" placeholder="Or type your town here - e.g. Kambiti">
 <label>Your Name (Seller):</label><input type="text" name="seller" value="{{p.seller if p else ''}}" placeholder="Example: Kamau" required>
 <label>Your WhatsApp Number (Buyers will chat you):</label><input type="text" name="phone" value="{{p.phone_full if p else ''}}" placeholder="0712345678" required>
 <label>Product Photo:</label>
 <div class="photo-box">
-<p style="margin:0">📸 Take Photo or Choose from Gallery</p>
+<p style="margin:0">Take Photo or Choose from Gallery</p>
 <input type="file" name="photo" accept="image/*" capture="environment" style="margin-top:10px">
 <p style="font-size:12px;color:#666;margin:5px 0 0">On your phone, you will be asked: Camera or Gallery.</p>
 </div>
 <button class="post-btn">{{btn}}</button>
-</form><br><center><a href="/">← Back Home</a></center>
+</form><br><center><a href="/">Back Home</a></center>
 </div></div>
 """
 
 def enrich(p):
-    edit_left = max(0, (EDIT_WINDOW - (now_ts()-p['created']))//60)
+    diff = EDIT_WINDOW - (now_ts() - p['created'])
+    edit_left = diff // 60
+    if edit_left < 0:
+        edit_left = 0
     return {**p, 'can_edit': can_edit(p), 'edit_left': edit_left, 'phone_full': '0'+p['phone'], 'category': p.get('category','Phones & Tablets'), 'county': p.get('county',''), 'location': p.get('location',''), 'description': p.get('description',''), 'condition': p.get('condition','Brand New'), 'delivery': p.get('delivery','Pick Up Only'), 'stock': p.get('stock','1'), 'old_price': p.get('old_price',''), 'price': p.get('price','')}
 
 @app.route('/')
@@ -218,9 +222,12 @@ def home():
     county = request.args.get('county','')
     town = request.args.get('town','')
     items = PRODUCTS
-    if q: items = [p for p in items if q in p['name'].lower() or q in p['location'].lower() or q in p.get('category','').lower() or q in p.get('county','').lower() or q in p.get('description','').lower()]
-    if county: items = [p for p in items if p.get('county','') == county]
-    if town: items = [p for p in items if p.get('location','') == town]
+    if q:
+        items = [p for p in items if q in p['name'].lower() or q in p['location'].lower() or q in p.get('category','').lower() or q in p.get('county','').lower() or q in p.get('description','').lower()]
+    if county:
+        items = [p for p in items if p.get('county','') == county]
+    if town:
+        items = [p for p in items if p.get('location','') == town]
     enriched = [enrich(p) for p in reversed(items)]
     return render_template_string(HOME, products=enriched, q=request.args.get('q',''), counties=ALL_COUNTIES, towns=ALL_TOWNS, county=county, town=town)
 
@@ -228,48 +235,73 @@ def home():
 def post():
     if request.method == 'POST':
         phone = request.form['phone'].strip().replace(' ','').replace('+','')
-        if phone.startswith('0'): phone = phone[1:]
-        if phone.startswith('254'): phone = phone[3:]
+        if phone.startswith('0'):
+            phone = phone[1:]
+        if phone.startswith('254'):
+            phone = phone[3:]
         photo_data = ""
         f = request.files.get('photo')
         if f and f.filename != "":
             try:
                 data = f.read()
-                if len(data) > 800000: data = data[:800000]
+                if len(data) > 800000:
+                    data = data[:800000]
                 ext = f.filename.rsplit('.',1)[-1].lower() if '.' in f.filename else 'jpeg'
-                if ext not in ['jpg','jpeg','png','webp','gif']: ext = 'jpeg'
+                if ext not in ['jpg','jpeg','png','webp','gif']:
+                    ext = 'jpeg'
                 photo_data = f"data:image/{ext};base64," + base64.b64encode(data).decode('utf-8')
-            except: photo_data = ""
+            except:
+                photo_data = ""
         location = request.form.get('location_other','').strip() or request.form.get('location','')
         new_id = (PRODUCTS[-1]['id'] + 1) if PRODUCTS else 1
         PRODUCTS.append({'id':new_id,'name':request.form['name'],'price':request.form['price'],'old_price':request.form.get('old_price',''),'description':request.form.get('description',''),'condition':request.form.get('condition','Brand New'),'stock':request.form.get('stock','1'),'delivery':request.form.get('delivery','Pick Up Only'),'location':location,'county':request.form.get('county',''),'seller':request.form['seller'],'phone':phone,'photo':photo_data,'created':now_ts(),'category':request.form.get('category','Phones & Tablets')})
         return redirect('/')
-    return render_template_string(FORM, title="📝 Sell on MTAANI - FREE", subtitle="Post your product - 100% FREE! Like Jumia, but for all Kenya.", action="/post", btn="✅ POST AD - FREE", p=None, edit_note="", categories=CATEGORIES, counties=ALL_COUNTIES, towns=ALL_TOWNS)
+    return render_template_string(FORM, title="Sell on MTAANI - FREE", subtitle="Post your product - 100% FREE! Like Jumia, but for all Kenya.", action="/post", btn="POST AD - FREE", p=None, edit_note="", categories=CATEGORIES, counties=ALL_COUNTIES, towns=ALL_TOWNS)
 
 @app.route('/edit/<int:pid>', methods=['GET','POST'])
 def edit(pid):
     p = next((x for x in PRODUCTS if x['id']==pid), None)
-    if not p: return redirect('/')
+    if not p:
+        return redirect('/')
     if not can_edit(p):
-        return "<h2 style='font-family:Arial;text-align:center;padding:40px'>⏰ Edit time is over!<br>You had only 15 minutes to edit.<br><br><a href='/'>Back Home</a></h2>"
+        return "<h2 style='font-family:Arial;text-align:center;padding:40px'>Edit time is over!<br>You had only 15 minutes to edit.<br><br><a href='/'>Back Home</a></h2>"
     if request.method == 'POST':
         phone = request.form['phone'].strip().replace(' ','').replace('+','')
-        if phone.startswith('0'): phone = phone[1:]
-        if phone.startswith('254'): phone = phone[3:]
-        p['name']=request.form['name']; p['price']=request.form['price']; p['old_price']=request.form.get('old_price',''); p['description']=request.form.get('description',''); p['condition']=request.form.get('condition','Brand New'); p['stock']=request.form.get('stock','1'); p['delivery']=request.form.get('delivery','Pick Up Only'); p['location']=request.form.get('location_other','').strip() or request.form.get('location',''); p['county']=request.form.get('county', p.get('county')); p['seller']=request.form['seller']; p['phone']=phone; p['category']=request.form.get('category', p.get('category'))
+        if phone.startswith('0'):
+            phone = phone[1:]
+        if phone.startswith('254'):
+            phone = phone[3:]
+        p['name']=request.form['name']
+        p['price']=request.form['price']
+        p['old_price']=request.form.get('old_price','')
+        p['description']=request.form.get('description','')
+        p['condition']=request.form.get('condition','Brand New')
+        p['stock']=request.form.get('stock','1')
+        p['delivery']=request.form.get('delivery','Pick Up Only')
+        p['location']=request.form.get('location_other','').strip() or request.form.get('location','')
+        p['county']=request.form.get('county', p.get('county'))
+        p['seller']=request.form['seller']
+        p['phone']=phone
+        p['category']=request.form.get('category', p.get('category'))
         f = request.files.get('photo')
         if f and f.filename != "":
             try:
                 data=f.read()
-                if len(data)>800000: data=data[:800000]
+                if len(data)>800000:
+                    data=data[:800000]
                 ext=f.filename.rsplit('.',1)[-1].lower() if '.' in f.filename else 'jpeg'
-                if ext not in ['jpg','jpeg','png','webp','gif']: ext='jpeg'
+                if ext not in ['jpg','jpeg','png','webp','gif']:
+                    ext='jpeg'
                 p['photo']=f"data:image/{ext};base64,"+base64.b64encode(data).decode('utf-8')
-            except: pass
+            except:
+                pass
         return redirect('/')
     ep = enrich(p)
-    mins = max(0,(EDIT_WINDOW-(now_ts()-p['created']))//60)
-    return render_template_string(FORM, title="✏️ Edit Your Ad", subtitle=f"You have {mins} minutes left to edit!", action=f"/edit/{pid}", btn="💾 SAVE CHANGES", p=ep, edit_note=f"⏰ Edit closes after {mins} minutes. Hurry!", categories=CATEGORIES, counties=ALL_COUNTIES, towns=ALL_TOWNS)
+    diff2 = EDIT_WINDOW - (now_ts() - p['created'])
+    mins = diff2 // 60
+    if mins < 0:
+        mins = 0
+    return render_template_string(FORM, title="Edit Your Ad", subtitle="You have "+str(mins)+" minutes left to edit!", action="/edit/"+str(pid), btn="SAVE CHANGES", p=ep, edit_note="Edit closes after "+str(mins)+" minutes. Hurry!", categories=CATEGORIES, counties=ALL_COUNTIES, towns=ALL_TOWNS)
 
 @app.route('/delete/<int:pid>')
 def delete(pid):
@@ -279,4 +311,11 @@ def delete(pid):
 
 @app.route('/manifest.json')
 def manifest():
-    return jsonify({"name":"MTAANI by Alphonso","short_name":"MTAANI","start_url":"/","display":"standalone","background_color":"#ff7a00","theme_color":"#ff7a
+    return jsonify({"name":"MTAANI by Alphonso","short_name":"MTAANI","start_url":"/","display":"standalone","background_color":"#ff7a00","theme_color":"#ff7a00","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/263/263142.png","sizes":"512x512","type":"image/png"}]})
+
+@app.route('/sw.js')
+def sw():
+    return "self.addEventListener('fetch', e=>{});", 200, {'Content-Type':'application/javascript'}
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT',5000)))
