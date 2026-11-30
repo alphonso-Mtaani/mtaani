@@ -6,14 +6,21 @@ app = Flask(__name__)
 PRODUCTS = []
 EDIT_WINDOW = 15*60
 EXPIRE_DAYS = 30
-# --- BADILISHA HAPA TU ---
-RENEW_PRICE = 100  # Bei ya Mwezi 2 kuendelea
-TILL_NUMBER = "123456"  # Weka Till yako hapa
-PAYBILL = "522522"  # Weka Paybill yako kama unayo
-ACCOUNT = "MTAANI"  # Account Name
-# -------------------------
+MY_MPESA_NUMBER = "0180359700"  # Pochi la Biashara - Alphonce
+MY_WHATSAPP = "254180359700"  # WhatsApp yako
+
+# --- BEI KULINGANA NA KILE MTU ANAPOST ---
+CATEGORY_PRICES = {
+    "Nguo / Viatu / Vitu Vidogo": 50,
+    "Simu / Electronics / TV / Sofa": 100,
+    "Pikipiki / Baiskeli / Mashine": 200,
+    "Gari / TukTuk": 500,
+    "Nyumba / Shamba / Plot": 1000,
+}
+# ------------------------------------------
 
 def now_ts(): return int(time.time())
+def get_price(p): return CATEGORY_PRICES.get(p.get('category','Simu / Electronics / TV / Sofa'), 100)
 def time_left(p):
     exp = p['created'] + EXPIRE_DAYS*24*3600
     left = exp - now_ts()
@@ -52,6 +59,7 @@ body{margin:0;background:#f2f2f2}
 .card h3{margin:0;font-size:20px}
 .price{color:#ff7a00;font-weight:bold;font-size:22px;margin:6px 0}
 .meta{color:#666;font-size:14px}
+.cat-tag{display:inline-block;background:#e3f2fd;color:#1565c0;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}
 .time-tag{display:inline-block;background:#fff3e0;color:#e65100;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold;margin-top:6px}
 .time-tag.soon{background:#ffdddd;color:#cc0000}
 .prod-img{width:100%;border-radius:12px;margin:10px 0;max-height:300px;object-fit:cover}
@@ -66,6 +74,9 @@ label{font-weight:bold;font-size:14px}
 .photo-box{border:2px dashed #ff7a00;border-radius:12px;padding:15px;text-align:center;background:#fff8f0;margin:7px 0}
 .notice{background:#fff3cd;border:1px solid #ffcc00;border-radius:10px;padding:10px;font-size:13px;margin:8px 0}
 .pay-box{background:#e8f5e9;border:2px solid #0a7a42;border-radius:16px;padding:18px;text-align:center}
+.price-table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+.price-table td{padding:8px;border-bottom:1px solid #eee}
+.price-table td:last-child{font-weight:bold;text-align:right;color:#e65100}
 </style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="/manifest.json">
@@ -100,7 +111,15 @@ HOME = STYLE + """
 <div class="wrap">
 <div class="welcome">
 <h2>👋 Welcome to MTAANI!</h2>
-<p>🎉 FREE FOR FIRST MONTH! Founded by <b>Alphonso</b> from Murang'a - Buy & Sell Anything in ALL Kenya. 1st Month FREE! From Month 2: KSh {{price}} / Month!</p>
+<p>🎉 FREE FOR FIRST MONTH! Founded by <b>Alphonso</b> from Murang'a - Buy & Sell Anything in ALL Kenya.</p>
+<table class="price-table">
+<tr><td>👕 Nguo / Viatu / Vidogo</td><td>KSh 50 / mwezi</td></tr>
+<tr><td>📱 Simu / Electronics / Sofa</td><td>KSh 100 / mwezi</td></tr>
+<tr><td>🏍️ Pikipiki / Baiskeli</td><td>KSh 200 / mwezi</td></tr>
+<tr><td>🚗 Gari / TukTuk</td><td>KSh 500 / mwezi</td></tr>
+<tr><td>🏠 Nyumba / Shamba / Plot</td><td>KSh 1,000 / mwezi</td></tr>
+</table>
+<p style="font-size:12px;color:#666">Mwezi 1 ni BURE kwa zote! Kuanzia Mwezi 2 unalipa kulingana na unachopost.</p>
 </div>
 <div class="sell-box">
 <div><h3>Do you have something to sell?</h3><p>Post it here, all Kenya will see you</p></div>
@@ -111,15 +130,17 @@ HOME = STYLE + """
 {% for p in products %}
 <div class="card">
 <h3>{{p.name}}</h3>
+<span class="cat-tag">{{p.category}}</span>
 {% if p.photo %}<img class="prod-img" src="{{p.photo}}">{% endif %}
 <div class="price">KSh {{p.price}}</div>
 <div class="meta">📍 {{p.location}} • {{p.seller}}</div>
-<br><span class="time-tag {% if p.days_left_num <= 2 %}soon{% endif %}">{% if p.is_paid %}💰 PAID • {% else %}🎉 FREE 1st Month • {% endif %}⏰ {{p.time_left}} • Expires in 30 Days</span>
+<br><span class="time-tag {% if p.days_left_num <= 2 %}soon{% endif %}">{% if p.is_paid %}💰 PAID • {% else %}🎉 FREE 1st Month • {% endif %}⏰ {{p.time_left}}</span>
+<br><span style="font-size:12px;color:#666">Renew Mwezi 2: KSh {{p.renew_price}}</span>
 {% if p.can_edit %}<div class="notice">✏️ Unaweza ku-EDIT kwa dakika {{p.edit_left}} zilizobaki tu!</div>{% endif %}
 <a class="wa" href="https://wa.me/254{{p.phone}}?text=Niaje, nimeona {{p.name}} MTAANI, bado iko?" target="_blank">💬 Chat WhatsApp</a>
 {% if p.can_edit %}<a class="edit" href="/edit/{{p.id}}">✏️ Edit Ad (15 Min Only)</a>{% endif %}
 {% if p.can_delete %}<a class="del" href="/delete/{{p.id}}" onclick="return confirm('Futa hii ad?')">🗑️ Delete Ad</a>{% endif %}
-{% if p.days_left_num <= 2 %}<a class="renew" href="/pay/{{p.id}}">🔄 RENEW - Lipa KSh {{price}} kuendelea Mwezi 2</a>{% endif %}
+{% if p.days_left_num <= 2 %}<a class="renew" href="/pay/{{p.id}}">🔄 RENEW - Lipa KSh {{p.renew_price}} kuendelea</a>{% endif %}
 </div>
 {% endfor %}
 {% else %}
@@ -139,6 +160,13 @@ FORM = STYLE + """
 <form method="post" action="{{action}}" enctype="multipart/form-data">
 <label>Jina la Bidhaa:</label><input type="text" name="name" value="{{p.name if p else ''}}" placeholder="Mfano: Sofa" required>
 <label>Bei (KSh):</label><input type="number" name="price" value="{{p.price if p else ''}}" placeholder="4500" required>
+<label>Unapost Nini? (Bei ya Mwezi 2 itadepend na hii):</label>
+<select name="category" required>
+{% for cat, pr in categories.items() %}
+<option value="{{cat}}" {% if p and p.category==cat %}selected{% endif %}>{{cat}} - KSh {{pr}} / mwezi kuanzia Mwezi 2</option>
+{% endfor %}
+</select>
+<p style="font-size:12px;color:#0a7a42;font-weight:bold">🎉 Mwezi 1 ni BURE! Mwezi 2 unalipa bei ya category uliyochagua.</p>
 <label>Location / Town:</label><input type="text" name="location" value="{{p.location if p else ''}}" placeholder="Mfano: Murang'a Town" required>
 <label>Jina Lako:</label><input type="text" name="seller" value="{{p.seller if p else ''}}" placeholder="Mfano: Kamau" required>
 <label>WhatsApp Number:</label><input type="text" name="phone" value="{{p.phone_full if p else ''}}" placeholder="0712345678" required>
@@ -157,19 +185,20 @@ PAY = STYLE + """
 <div class="top"><h1>💰 Renew - Mwezi 2</h1><p>Mwezi 1 ulikuwa BURE. Sasa lipa kuendelea.</p></div>
 <div class="wrap"><div class="card">
 <h2>{{p.name}} - KSh {{p.price}}</h2>
-<p>📍 {{p.location}} • {{p.seller}}</p>
+<p>📍 {{p.location}} • {{p.seller}} • {{p.category}}</p>
 <div class="pay-box">
-<h2 style="margin:0">Lipa KSh {{price}} tu!</h2>
-<p>Ad yako itaendelea siku 30 zingine</p>
-<h3>M-PESA TILL: {{till}}</h3>
-<p style="font-size:14px">1. Nenda M-PESA > Lipa na M-PESA > Buy Goods<br>2. Weka Till: <b>{{till}}</b><br>3. Weka Amount: <b>KSh {{price}}</b><br>4. Weka PIN, Tuma</p>
+<h2 style="margin:0">Lipa KSh {{renew_price}} tu!</h2>
+<p>Bei inategemea ulichopost: <b>{{p.category}}</b><br>Ad yako itaendelea siku 30 zingine</p>
+<h3 style="color:#0a7a42">📱 M-PESA POCHI LA BIASHARA</h3>
+<h2 style="margin:5px 0">0180359700</h2>
+<p style="font-size:14px">Jina: <b>Alphonce</b><br>1. Nenda M-PESA > Send Money<br>2. Weka Namba: <b>0180359700</b><br>3. Weka Amount: <b>KSh {{renew_price}}</b><br>4. Weka PIN, Tuma<br>5. Utapata Code - iandike hapa chini</p>
 </div>
 <form method="post" action="/pay/{{p.id}}">
 <label>Weka M-PESA Code (mfano: QK123ABC):</label>
 <input type="text" name="code" placeholder="Weka code uliyotumiwa na M-PESA" required>
-<button class="pay-btn">✅ NIMELIPA - RENEW AD YANGU</button>
+<button class="pay-btn">✅ NIMELIPA KSh {{renew_price}} - RENEW AD YANGU</button>
 </form>
-<p style="font-size:12px;color:#666;text-align:center">Baada ya kulipa, ad yako inaendelea siku 30 mara moja. Alphonso ata-confirm malipo yako.</p>
+<a class="wa" href="https://wa.me/{{wa}}?text=Niaje Alphonce, nimelipa KSh {{renew_price}} ku-renew ad ya {{p.name}} MTAANI. Code yangu ni:" target="_blank">💬 Tuma Code kwa WhatsApp kwa Alphonce</a>
 <br><center><a href="/">← Back Home</a></center>
 </div></div>
 """
@@ -178,16 +207,16 @@ def enrich(p):
     left = p['created'] + EXPIRE_DAYS*24*3600 - now_ts()
     days = max(0, left//86400)
     edit_left = max(0, (EDIT_WINDOW - (now_ts()-p['created']))//60)
-    return {**p, 'time_left': time_left(p), 'days_left_num': days, 'can_edit': can_edit(p), 'can_delete': can_delete(p), 'edit_left': edit_left, 'phone_full': '0'+p['phone'], 'is_paid': p.get('paid', False)}
+    return {**p, 'time_left': time_left(p), 'days_left_num': days, 'can_edit': can_edit(p), 'can_delete': can_delete(p), 'edit_left': edit_left, 'phone_full': '0'+p['phone'], 'is_paid': p.get('paid', False), 'renew_price': get_price(p), 'category': p.get('category','Simu / Electronics / TV / Sofa')}
 
 @app.route('/')
 def home():
     clean_expired()
     q = request.args.get('q','').lower()
     items = PRODUCTS
-    if q: items = [p for p in PRODUCTS if q in p['name'].lower() or q in p['location'].lower()]
+    if q: items = [p for p in PRODUCTS if q in p['name'].lower() or q in p['location'].lower() or q in p.get('category','').lower()]
     enriched = [enrich(p) for p in reversed(items)]
-    return render_template_string(HOME, products=enriched, q=request.args.get('q',''), price=RENEW_PRICE)
+    return render_template_string(HOME, products=enriched, q=request.args.get('q',''))
 
 @app.route('/post', methods=['GET','POST'])
 def post():
@@ -206,9 +235,9 @@ def post():
                 photo_data = f"data:image/{ext};base64," + base64.b64encode(data).decode('utf-8')
             except: photo_data = ""
         new_id = (PRODUCTS[-1]['id'] + 1) if PRODUCTS else 1
-        PRODUCTS.append({'id':new_id,'name':request.form['name'],'price':request.form['price'],'location':request.form['location'],'seller':request.form['seller'],'phone':phone,'photo':photo_data,'created':now_ts(),'paid':False})
+        PRODUCTS.append({'id':new_id,'name':request.form['name'],'price':request.form['price'],'location':request.form['location'],'seller':request.form['seller'],'phone':phone,'photo':photo_data,'created':now_ts(),'paid':False,'category':request.form.get('category','Simu / Electronics / TV / Sofa')})
         return redirect('/')
-    return render_template_string(FORM, title="📝 Sell on MTAANI", subtitle="Weka bidhaa yako - Mwezi 1 BURE! Kuanzia Mwezi 2: KSh 100 / mwezi.", action="/post", btn="✅ POST AD - FREE FOR 1ST MONTH", p=None, edit_note="")
+    return render_template_string(FORM, title="📝 Sell on MTAANI", subtitle="Weka bidhaa yako - Mwezi 1 BURE! Kuanzia Mwezi 2 bei inadepend na unachopost.", action="/post", btn="✅ POST AD - FREE FOR 1ST MONTH", p=None, edit_note="", categories=CATEGORY_PRICES)
 
 @app.route('/edit/<int:pid>', methods=['GET','POST'])
 def edit(pid):
@@ -220,7 +249,7 @@ def edit(pid):
         phone = request.form['phone'].strip().replace(' ','').replace('+','')
         if phone.startswith('0'): phone = phone[1:]
         if phone.startswith('254'): phone = phone[3:]
-        p['name']=request.form['name']; p['price']=request.form['price']; p['location']=request.form['location']; p['seller']=request.form['seller']; p['phone']=phone
+        p['name']=request.form['name']; p['price']=request.form['price']; p['location']=request.form['location']; p['seller']=request.form['seller']; p['phone']=phone; p['category']=request.form.get('category', p.get('category'))
         f = request.files.get('photo')
         if f and f.filename != "":
             try:
@@ -233,7 +262,7 @@ def edit(pid):
         return redirect('/')
     ep = enrich(p)
     mins = max(0,(EDIT_WINDOW-(now_ts()-p['created']))//60)
-    return render_template_string(FORM, title="✏️ Edit Your Ad", subtitle=f"Una dakika {mins} zilizobaki za ku-edit!", action=f"/edit/{pid}", btn="💾 SAVE CHANGES", p=ep, edit_note=f"⏰ Edit inafunga baada ya dakika {mins}. Harakisha!")
+    return render_template_string(FORM, title="✏️ Edit Your Ad", subtitle=f"Una dakika {mins} zilizobaki za ku-edit!", action=f"/edit/{pid}", btn="💾 SAVE CHANGES", p=ep, edit_note=f"⏰ Edit inafunga baada ya dakika {mins}. Harakisha!", categories=CATEGORY_PRICES)
 
 @app.route('/delete/<int:pid>')
 def delete(pid):
@@ -251,7 +280,7 @@ def pay(pid):
         p['paid']=True
         p['mpesa_code']=code
         return redirect('/')
-    return render_template_string(PAY, p=p, price=RENEW_PRICE, till=TILL_NUMBER)
+    return render_template_string(PAY, p=enrich(p), renew_price=get_price(p), mpesa=MY_MPESA_NUMBER, wa=MY_WHATSAPP)
 
 @app.route('/renew/<int:pid>')
 def renew(pid):
