@@ -27,7 +27,6 @@ ALL_TOWNS = ["Murang'a Town","Kenol","Maragua","Kangema","Kigumo","Kandara","Nai
 
 def now_ts(): return int(time.time())
 def can_edit(p): return (now_ts() - p['created']) <= EDIT_WINDOW
-# DELETE - ALWAYS ALLOWED, ANYTIME!
 
 STYLE = """
 <style>
@@ -280,11 +279,4 @@ def delete(pid):
 
 @app.route('/manifest.json')
 def manifest():
-    return jsonify({"name":"MTAANI by Alphonso","short_name":"MTAANI","start_url":"/","display":"standalone","background_color":"#ff7a00","theme_color":"#ff7a00","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/263/263142.png","sizes":"512x512","type":"image/png"}]})
-
-@app.route('/sw.js')
-def sw():
-    return "self.addEventListener('fetch', e=>{});", 200, {'Content-Type':'application/javascript'}
-
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=int(os.environ.get('PORT',5000)))
+    return jsonify({"name":"MTAANI by Alphonso","short_name":"MTAANI","start_url":"/","display":"standalone","background_color":"#ff7a00","theme_color":"#ff7a
