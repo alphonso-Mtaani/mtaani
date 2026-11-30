@@ -1,32 +1,68 @@
-from flask import Flask, render_template_string, request
+from flask import Flask, request, render_template_string
 app = Flask(__name__)
-COUNTIES = ["Nairobi","Mombasa","Kisumu","Nakuru","Murang'a","Kiambu","Machakos","Kakamega","Meru","Nyeri","Uasin Gishu","Kilifi","Kwale","Garissa","Kisii","Bungoma","Kericho","Embu","Migori","Homa Bay","Turkana","Kitui","Makueni","Laikipia","Narok","Bomet","Nandi","Trans Nzoia","Vihiga","Busia","Siaya","Nyandarua","Nyamira","Mandera","Wajir","Marsabit","Isiolo","Samburu","West Pokot","Baringo","Elgeyo-Marakwet","Tharaka-Nithi","Tana River","Lamu","Taita-Taveta","Kajiado","Kirinyaga"]
+
 PRODUCTS = [
-    {"name":"iPhone 13 128GB","price":58000,"county":"Nairobi","cat":"Electronics","img":"📱"},
-    {"name":"Sofa Set 3 Seater","price":35000,"county":"Nakuru","cat":"Furniture","img":"🛋️"},
-    {"name":"Fresh Avocado Crate","price":2500,"county":"Murang'a","cat":"Food","img":"🥑"},
-    {"name":"Boda Boda Boxer 150","price":145000,"county":"Kisumu","cat":"Vehicles","img":"🏍️"},
-    {"name":"Maize 90kg Bag","price":4500,"county":"Trans Nzoia","cat":"Food","img":"🌽"},
-    {"name":"Laptop HP ProBook","price":42000,"county":"Mombasa","cat":"Electronics","img":"💻"},
+    {'name': 'Samsung Galaxy A55 5G', 'price': 'KSh 34,999', 'county': 'Nairobi', 'img': '📱', 'cat': 'Electronics'},
+    {'name': 'iPhone 13 128GB', 'price': 'KSh 52,500', 'county': 'Nairobi', 'img': '📱', 'cat': 'Electronics'},
+    {'name': 'Toyota Corolla 2018', 'price': 'KSh 1,850,000', 'county': 'Mombasa', 'img': '🚗', 'cat': 'Vehicles'},
+    {'name': '2-Bedroom Apartment', 'price': 'KSh 45,000/mo', 'county': 'Nairobi', 'img': '🏠', 'cat': 'Housing'},
 ]
-HTML = """
-<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>
-<title>MTAANI by ALPHONSO</title>
-<style>body{font-family:Arial;margin:0;background:#f5f5f5}header{background:#111;color:#fff;padding:15px;text-align:center}header h1{margin:0;font-size:28px}header h1 span{color:#ffcc00}header p{color:#ffcc00;margin:5px}.search{padding:15px;text-align:center}.search input{padding:12px;width:70%;border-radius:20px;border:1px solid #ddd}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}.card{background:#fff;border-radius:12px;padding:12px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.1)}.card .img{font-size:50px}.price{color:#25D366;font-weight:bold;font-size:18px}.btn{background:#25D366;color:#fff;padding:10px;border-radius:20px;display:block;text-decoration:none;margin-top:8px}.counties{padding:12px}.pill{display:inline-block;background:#fff;padding:8px 12px;border-radius:20px;margin:4px;font-size:13px}footer{background:#111;color:#fff;text-align:center;padding:15px;margin-top:20px}</style>
-</head><body>
-<header><h1>MTAANI <span>by ALPHONSO</span></h1><p>Kenya's Marketplace - All 47 Counties</p></header>
-<div class='search'><form><input name='q' placeholder='Tafuta kitu...' value='{{q}}'></form></div>
-<div class='grid'>{% for p in products %}
-<div class='card'><div class='img'>{{p.img}}</div><b>{{p.name}}</b><br><small>{{p.county}} • {{p.cat}}</small><div class='price'>KSh {{p.price}}</div><a class='btn' href='https://wa.me/254700000000?text=Nataka%20{{p.name}}'>WhatsApp Seller</a></div>
-{% endfor %}</div>
-<div class='counties'><h3>All 47 Counties</h3>{% for c in counties %}<span class='pill'>{{c}}</span>{% endfor %}</div>
-<footer>MTAANI by ALPHONSO © 2026</footer>
-</body></html>
-"""
+
+HTML = '''
+<!DOCTYPE html><html><head><title>MTAANI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:Arial;background:#f2f2f2;margin:0}
+header{background:#ff6600;color:#fff;padding:15px;text-align:center}
+header a{color:#fff;text-decoration:none;font-weight:bold}
+.search{text-align:center;padding:15px}
+.search input{padding:10px;width:70%;border-radius:20px;border:1px solid #ccc}
+.grid{display:flex;flex-wrap:wrap;justify-content:center;gap:15px;padding:10px}
+.card{background:#fff;width:300px;border-radius:10px;overflow:hidden;box-shadow:0 2px 5px #ccc}
+.card .img{font-size:80px;text-align:center;padding:20px;background:#eee}
+.card .info{padding:15px}
+.price{color:#ff6600;font-weight:bold;font-size:20px}
+.btn{display:block;background:#25D366;color:#fff;text-align:center;padding:10px;border-radius:5px;text-decoration:none;margin-top:10px}
+.postbtn{display:inline-block;background:#fff;color:#ff6600;padding:8px 20px;border-radius:20px;text-decoration:none;font-weight:bold;margin-top:10px}
+</style></head><body>
+<header><h1>MTAANI 🇰🇪</h1><p>Buy & Sell Near You</p>
+<a class="postbtn" href="/post">+ POST FREE AD</a></header>
+<div class="search"><form><input name="q" placeholder="Search Mombasa, Nairobi..." value="{{q}}"><button>Search</button></form></div>
+<div class="grid">{% for p in products %}
+<div class="card"><div class="img">{{p.img}}</div><div class="info">
+<h3>{{p.name}}</h3><div class="price">{{p.price}}</div><p>📍 {{p.county}} • {{p.cat}}</p>
+<a class="btn" href="https://wa.me/254700000000?text=Hi, I want {{p.name}}">Chat on WhatsApp</a>
+</div></div>{% endfor %}</div></body></html>
+'''
+
 @app.route('/')
 def home():
-    q = request.args.get('q','').lower()
-    prods = [p for p in PRODUCTS if q in p['name'].lower() or q in p['county'].lower()] if q else PRODUCTS
-    return render_template_string(HTML, products=prods, counties=COUNTIES, q=request.args.get('q',''))
+    q = request.args.get('q', '').lower()
+    prods = PRODUCTS
+    if q:
+        prods = [p for p in PRODUCTS if q in p['name'].lower() or q in p['county'].lower()]
+    return render_template_string(HTML, products=prods, q=q)
+
+@app.route('/post', methods=['GET', 'POST'])
+def post_ad():
+    if request.method == 'POST':
+        title = request.form.get('title')
+        price = request.form.get('price')
+        location = request.form.get('location')
+        phone = request.form.get('phone')
+        PRODUCTS.append({'name': title, 'price': price, 'county': location, 'img': '📦', 'cat': 'MISC'})
+        return '<h2>Ad Posted! ✅</h2><a href="/">Rudi Home</a>'
+    return '''
+    <h2>Post Your Ad - MTAANI</h2>
+    <form method="POST">
+    Jina la Bidhaa: <br><input name="title"><br><br>
+    Bei (KSh): <br><input name="price"><br><br>
+    Location: <br><input name="location"><br><br>
+    WhatsApp Number: <br><input name="phone"><br><br>
+    <button>Post Ad</button>
+    </form>
+    <br><a href="/">Back Home</a>
+    '''
+
 if __name__ == '__main__':
     app.run()
