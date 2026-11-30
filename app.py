@@ -7,20 +7,20 @@ PRODUCTS = []
 EDIT_WINDOW = 15*60
 EXPIRE_DAYS = 30
 MY_MPESA_NUMBER = "0180359700"  # Pochi la Biashara - Alphonce
-MY_WHATSAPP = "254180359700"  # WhatsApp yako
+MY_WHATSAPP = "254180359700"
 
-# --- BEI KULINGANA NA KILE MTU ANAPOST ---
+# --- PRICES BASED ON WHAT YOU POST ---
 CATEGORY_PRICES = {
-    "Nguo / Viatu / Vitu Vidogo": 50,
-    "Simu / Electronics / TV / Sofa": 100,
-    "Pikipiki / Baiskeli / Mashine": 200,
-    "Gari / TukTuk": 500,
-    "Nyumba / Shamba / Plot": 1000,
+    "Clothes / Shoes / Small Items": 50,
+    "Phone / Electronics / TV / Sofa": 100,
+    "Motorbike / Bicycle / Machine": 200,
+    "Car / TukTuk": 500,
+    "House / Land / Plot": 1000,
 }
 # ------------------------------------------
 
 def now_ts(): return int(time.time())
-def get_price(p): return CATEGORY_PRICES.get(p.get('category','Simu / Electronics / TV / Sofa'), 100)
+def get_price(p): return CATEGORY_PRICES.get(p.get('category','Phone / Electronics / TV / Sofa'), 100)
 def time_left(p):
     exp = p['created'] + EXPIRE_DAYS*24*3600
     left = exp - now_ts()
@@ -86,7 +86,7 @@ label{font-weight:bold;font-size:14px}
 <script>
 let deferredPrompt;
 window.addEventListener('beforeinstallprompt', (e)=>{e.preventDefault(); deferredPrompt=e; document.getElementById('installBtn').style.display='block';});
-function installApp(){ if(deferredPrompt){deferredPrompt.prompt();} else {alert('Bonyeza ⋮ juu kulia > Add to Home Screen / Install app');} }
+function installApp(){ if(deferredPrompt){deferredPrompt.prompt();} else {alert('Tap the 3 dots on top right > Add to Home Screen / Install app');} }
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('/sw.js'); }
 </script>
 """
@@ -113,13 +113,13 @@ HOME = STYLE + """
 <h2>👋 Welcome to MTAANI!</h2>
 <p>🎉 FREE FOR FIRST MONTH! Founded by <b>Alphonso</b> from Murang'a - Buy & Sell Anything in ALL Kenya.</p>
 <table class="price-table">
-<tr><td>👕 Nguo / Viatu / Vidogo</td><td>KSh 50 / mwezi</td></tr>
-<tr><td>📱 Simu / Electronics / Sofa</td><td>KSh 100 / mwezi</td></tr>
-<tr><td>🏍️ Pikipiki / Baiskeli</td><td>KSh 200 / mwezi</td></tr>
-<tr><td>🚗 Gari / TukTuk</td><td>KSh 500 / mwezi</td></tr>
-<tr><td>🏠 Nyumba / Shamba / Plot</td><td>KSh 1,000 / mwezi</td></tr>
+<tr><td>👕 Clothes / Shoes / Small Items</td><td>KSh 50 / month</td></tr>
+<tr><td>📱 Phone / Electronics / Sofa</td><td>KSh 100 / month</td></tr>
+<tr><td>🏍️ Motorbike / Bicycle</td><td>KSh 200 / month</td></tr>
+<tr><td>🚗 Car / TukTuk</td><td>KSh 500 / month</td></tr>
+<tr><td>🏠 House / Land / Plot</td><td>KSh 1,000 / month</td></tr>
 </table>
-<p style="font-size:12px;color:#666">Mwezi 1 ni BURE kwa zote! Kuanzia Mwezi 2 unalipa kulingana na unachopost.</p>
+<p style="font-size:12px;color:#666">First month is FREE for all! From Month 2 you pay based on what you post.</p>
 </div>
 <div class="sell-box">
 <div><h3>Do you have something to sell?</h3><p>Post it here, all Kenya will see you</p></div>
@@ -135,12 +135,12 @@ HOME = STYLE + """
 <div class="price">KSh {{p.price}}</div>
 <div class="meta">📍 {{p.location}} • {{p.seller}}</div>
 <br><span class="time-tag {% if p.days_left_num <= 2 %}soon{% endif %}">{% if p.is_paid %}💰 PAID • {% else %}🎉 FREE 1st Month • {% endif %}⏰ {{p.time_left}}</span>
-<br><span style="font-size:12px;color:#666">Renew Mwezi 2: KSh {{p.renew_price}}</span>
-{% if p.can_edit %}<div class="notice">✏️ Unaweza ku-EDIT kwa dakika {{p.edit_left}} zilizobaki tu!</div>{% endif %}
-<a class="wa" href="https://wa.me/254{{p.phone}}?text=Niaje, nimeona {{p.name}} MTAANI, bado iko?" target="_blank">💬 Chat WhatsApp</a>
+<br><span style="font-size:12px;color:#666">Renew Month 2: KSh {{p.renew_price}}</span>
+{% if p.can_edit %}<div class="notice">✏️ You can EDIT for {{p.edit_left}} more minutes only!</div>{% endif %}
+<a class="wa" href="https://wa.me/254{{p.phone}}?text=Hi, I saw {{p.name}} on MTAANI, is it still available?" target="_blank">💬 Chat on WhatsApp</a>
 {% if p.can_edit %}<a class="edit" href="/edit/{{p.id}}">✏️ Edit Ad (15 Min Only)</a>{% endif %}
-{% if p.can_delete %}<a class="del" href="/delete/{{p.id}}" onclick="return confirm('Futa hii ad?')">🗑️ Delete Ad</a>{% endif %}
-{% if p.days_left_num <= 2 %}<a class="renew" href="/pay/{{p.id}}">🔄 RENEW - Lipa KSh {{p.renew_price}} kuendelea</a>{% endif %}
+{% if p.can_delete %}<a class="del" href="/delete/{{p.id}}" onclick="return confirm('Delete this ad?')">🗑️ Delete Ad</a>{% endif %}
+{% if p.days_left_num <= 2 %}<a class="renew" href="/pay/{{p.id}}">🔄 RENEW - Pay KSh {{p.renew_price}} to Continue</a>{% endif %}
 </div>
 {% endfor %}
 {% else %}
@@ -158,23 +158,23 @@ FORM = STYLE + """
 <div class="wrap"><div class="card">
 {% if edit_note %}<div class="notice">{{edit_note}}</div>{% endif %}
 <form method="post" action="{{action}}" enctype="multipart/form-data">
-<label>Jina la Bidhaa:</label><input type="text" name="name" value="{{p.name if p else ''}}" placeholder="Mfano: Sofa" required>
-<label>Bei (KSh):</label><input type="number" name="price" value="{{p.price if p else ''}}" placeholder="4500" required>
-<label>Unapost Nini? (Bei ya Mwezi 2 itadepend na hii):</label>
+<label>Product Name:</label><input type="text" name="name" value="{{p.name if p else ''}}" placeholder="Example: Sofa" required>
+<label>Price (KSh):</label><input type="number" name="price" value="{{p.price if p else ''}}" placeholder="4500" required>
+<label>What are you posting? (Month 2 price depends on this):</label>
 <select name="category" required>
 {% for cat, pr in categories.items() %}
-<option value="{{cat}}" {% if p and p.category==cat %}selected{% endif %}>{{cat}} - KSh {{pr}} / mwezi kuanzia Mwezi 2</option>
+<option value="{{cat}}" {% if p and p.category==cat %}selected{% endif %}>{{cat}} - KSh {{pr}} / month from Month 2</option>
 {% endfor %}
 </select>
-<p style="font-size:12px;color:#0a7a42;font-weight:bold">🎉 Mwezi 1 ni BURE! Mwezi 2 unalipa bei ya category uliyochagua.</p>
-<label>Location / Town:</label><input type="text" name="location" value="{{p.location if p else ''}}" placeholder="Mfano: Murang'a Town" required>
-<label>Jina Lako:</label><input type="text" name="seller" value="{{p.seller if p else ''}}" placeholder="Mfano: Kamau" required>
+<p style="font-size:12px;color:#0a7a42;font-weight:bold">🎉 Month 1 is FREE! Month 2 you pay the price of the category you choose.</p>
+<label>Location / Town:</label><input type="text" name="location" value="{{p.location if p else ''}}" placeholder="Example: Murang'a Town" required>
+<label>Your Name:</label><input type="text" name="seller" value="{{p.seller if p else ''}}" placeholder="Example: Kamau" required>
 <label>WhatsApp Number:</label><input type="text" name="phone" value="{{p.phone_full if p else ''}}" placeholder="0712345678" required>
-<label>Picha ya Bidhaa:</label>
+<label>Product Photo:</label>
 <div class="photo-box">
-<p style="margin:0">📸 Piga Picha au Chagua kutoka Gallery</p>
+<p style="margin:0">📸 Take Photo or Choose from Gallery</p>
 <input type="file" name="photo" accept="image/*" capture="environment" style="margin-top:10px">
-<p style="font-size:12px;color:#666;margin:5px 0 0">Kwenye simu, utaulizwa: Camera au Gallery.</p>
+<p style="font-size:12px;color:#666;margin:5px 0 0">On your phone, you will be asked: Camera or Gallery.</p>
 </div>
 <button class="post-btn">{{btn}}</button>
 </form><br><center><a href="/">← Back Home</a></center>
@@ -182,23 +182,23 @@ FORM = STYLE + """
 """
 
 PAY = STYLE + """
-<div class="top"><h1>💰 Renew - Mwezi 2</h1><p>Mwezi 1 ulikuwa BURE. Sasa lipa kuendelea.</p></div>
+<div class="top"><h1>💰 Renew - Month 2</h1><p>Month 1 was FREE. Now pay to continue.</p></div>
 <div class="wrap"><div class="card">
 <h2>{{p.name}} - KSh {{p.price}}</h2>
 <p>📍 {{p.location}} • {{p.seller}} • {{p.category}}</p>
 <div class="pay-box">
-<h2 style="margin:0">Lipa KSh {{renew_price}} tu!</h2>
-<p>Bei inategemea ulichopost: <b>{{p.category}}</b><br>Ad yako itaendelea siku 30 zingine</p>
+<h2 style="margin:0">Pay KSh {{renew_price}} only!</h2>
+<p>Price depends on what you posted: <b>{{p.category}}</b><br>Your ad will continue for 30 more days</p>
 <h3 style="color:#0a7a42">📱 M-PESA POCHI LA BIASHARA</h3>
 <h2 style="margin:5px 0">0180359700</h2>
-<p style="font-size:14px">Jina: <b>Alphonce</b><br>1. Nenda M-PESA > Send Money<br>2. Weka Namba: <b>0180359700</b><br>3. Weka Amount: <b>KSh {{renew_price}}</b><br>4. Weka PIN, Tuma<br>5. Utapata Code - iandike hapa chini</p>
+<p style="font-size:14px">Name: <b>Alphonce</b><br>1. Go to M-PESA > Send Money<br>2. Enter Number: <b>0180359700</b><br>3. Enter Amount: <b>KSh {{renew_price}}</b><br>4. Enter PIN, Send<br>5. You will get a Code - write it below</p>
 </div>
 <form method="post" action="/pay/{{p.id}}">
-<label>Weka M-PESA Code (mfano: QK123ABC):</label>
-<input type="text" name="code" placeholder="Weka code uliyotumiwa na M-PESA" required>
-<button class="pay-btn">✅ NIMELIPA KSh {{renew_price}} - RENEW AD YANGU</button>
+<label>Enter M-PESA Code (example: QK123ABC):</label>
+<input type="text" name="code" placeholder="Enter the code sent by M-PESA" required>
+<button class="pay-btn">✅ I HAVE PAID KSh {{renew_price}} - RENEW MY AD</button>
 </form>
-<a class="wa" href="https://wa.me/{{wa}}?text=Niaje Alphonce, nimelipa KSh {{renew_price}} ku-renew ad ya {{p.name}} MTAANI. Code yangu ni:" target="_blank">💬 Tuma Code kwa WhatsApp kwa Alphonce</a>
+<a class="wa" href="https://wa.me/{{wa}}?text=Hi Alphonce, I have paid KSh {{renew_price}} to renew my ad for {{p.name}} on MTAANI. My code is:" target="_blank">💬 Send Code on WhatsApp to Alphonce</a>
 <br><center><a href="/">← Back Home</a></center>
 </div></div>
 """
@@ -207,7 +207,7 @@ def enrich(p):
     left = p['created'] + EXPIRE_DAYS*24*3600 - now_ts()
     days = max(0, left//86400)
     edit_left = max(0, (EDIT_WINDOW - (now_ts()-p['created']))//60)
-    return {**p, 'time_left': time_left(p), 'days_left_num': days, 'can_edit': can_edit(p), 'can_delete': can_delete(p), 'edit_left': edit_left, 'phone_full': '0'+p['phone'], 'is_paid': p.get('paid', False), 'renew_price': get_price(p), 'category': p.get('category','Simu / Electronics / TV / Sofa')}
+    return {**p, 'time_left': time_left(p), 'days_left_num': days, 'can_edit': can_edit(p), 'can_delete': can_delete(p), 'edit_left': edit_left, 'phone_full': '0'+p['phone'], 'is_paid': p.get('paid', False), 'renew_price': get_price(p), 'category': p.get('category','Phone / Electronics / TV / Sofa')}
 
 @app.route('/')
 def home():
@@ -235,16 +235,16 @@ def post():
                 photo_data = f"data:image/{ext};base64," + base64.b64encode(data).decode('utf-8')
             except: photo_data = ""
         new_id = (PRODUCTS[-1]['id'] + 1) if PRODUCTS else 1
-        PRODUCTS.append({'id':new_id,'name':request.form['name'],'price':request.form['price'],'location':request.form['location'],'seller':request.form['seller'],'phone':phone,'photo':photo_data,'created':now_ts(),'paid':False,'category':request.form.get('category','Simu / Electronics / TV / Sofa')})
+        PRODUCTS.append({'id':new_id,'name':request.form['name'],'price':request.form['price'],'location':request.form['location'],'seller':request.form['seller'],'phone':phone,'photo':photo_data,'created':now_ts(),'paid':False,'category':request.form.get('category','Phone / Electronics / TV / Sofa')})
         return redirect('/')
-    return render_template_string(FORM, title="📝 Sell on MTAANI", subtitle="Weka bidhaa yako - Mwezi 1 BURE! Kuanzia Mwezi 2 bei inadepend na unachopost.", action="/post", btn="✅ POST AD - FREE FOR 1ST MONTH", p=None, edit_note="", categories=CATEGORY_PRICES)
+    return render_template_string(FORM, title="📝 Sell on MTAANI", subtitle="Post your product - Month 1 FREE! From Month 2 price depends on what you post.", action="/post", btn="✅ POST AD - FREE FOR 1ST MONTH", p=None, edit_note="", categories=CATEGORY_PRICES)
 
 @app.route('/edit/<int:pid>', methods=['GET','POST'])
 def edit(pid):
     p = next((x for x in PRODUCTS if x['id']==pid), None)
     if not p: return redirect('/')
     if not can_edit(p):
-        return "<h2 style='font-family:Arial;text-align:center;padding:40px'>⏰ Edit time imeisha!<br>Ulikuwa na dakika 15 tu za ku-edit.<br><br><a href='/'>Back Home</a></h2>"
+        return "<h2 style='font-family:Arial;text-align:center;padding:40px'>⏰ Edit time is over!<br>You had only 15 minutes to edit.<br><br><a href='/'>Back Home</a></h2>"
     if request.method == 'POST':
         phone = request.form['phone'].strip().replace(' ','').replace('+','')
         if phone.startswith('0'): phone = phone[1:]
@@ -262,7 +262,7 @@ def edit(pid):
         return redirect('/')
     ep = enrich(p)
     mins = max(0,(EDIT_WINDOW-(now_ts()-p['created']))//60)
-    return render_template_string(FORM, title="✏️ Edit Your Ad", subtitle=f"Una dakika {mins} zilizobaki za ku-edit!", action=f"/edit/{pid}", btn="💾 SAVE CHANGES", p=ep, edit_note=f"⏰ Edit inafunga baada ya dakika {mins}. Harakisha!", categories=CATEGORY_PRICES)
+    return render_template_string(FORM, title="✏️ Edit Your Ad", subtitle=f"You have {mins} minutes left to edit!", action=f"/edit/{pid}", btn="💾 SAVE CHANGES", p=ep, edit_note=f"⏰ Edit closes after {mins} minutes. Hurry!", categories=CATEGORY_PRICES)
 
 @app.route('/delete/<int:pid>')
 def delete(pid):
